@@ -11,7 +11,7 @@ config.font = wezterm.font('UDEV Gothic NFLG')
 --config.color_scheme = 'AdventureTime'
 config.color_scheme = 'Classic Dark (base16)'
 config.font_size = 12
-config.default_prog = { 'pwsh.exe' }
+config.default_prog = { 'pwsh.exe', '-NoLogo' }
 
 -- psmux 3.3.8 は起動時にホスト端末へ色を問い合わせる (OSC 10/11/4 + DA1) が、
 -- WezTerm は DA1 に先に答えるため、遅れて届いた色の返事の切れ端 (`555<ESC>\`) を

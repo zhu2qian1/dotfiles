@@ -22,7 +22,7 @@ pwsh -File install.ps1 -Doctor      # report link state, profile and missing too
 | `.profile`, `.bashrc`, `.zshrc`, `.zprofile`, `.zshenv`, `.vimrc`, ... | `~/<name>` | top level, linked wholesale |
 | `.config/*` | `~/.config/<name>` | per entry, never the whole `~/.config` |
 | `.config/herdr/*` | `~/.config/herdr/<name>` | per entry -- herdr keeps its socket, logs and `session.json` alongside |
-| `.config/herdr/config.toml` | `%APPDATA%\herdr\config.toml` | Windows only (`install.ps1`); `HERDR_CONFIG_PATH` wins if set |
+| `.config/herdr/config.windows.toml` | `~\.config\herdr\config.windows.toml` | Windows only (`install.ps1`); herdr reads it only via `HERDR_CONFIG_PATH` |
 | `.config/systemd/user/*` | `~/.config/systemd/user/<name>` | per entry -- `systemctl --user enable` and snap write their own links there |
 | `.claude/skills/*` | `~/.claude/skills/<name>` | per entry -- Claude Code syncs claude.ai skills into `~/.claude/skills/synced/` |
 | `.claude/*` | `~/.claude/<name>` | per entry -- `~/.claude` also holds Claude Code's own state |
@@ -41,7 +41,8 @@ It also installs the tree-sitter CLI for Neovim; see
 [Neovim tree-sitter](#neovim-tree-sitter).
 
 On Windows, `install.ps1` links the entries actually used there --
-`.config/{komorebi,PowerShell,nvim,starship,ghostty,yazi,ripgrep,whkdrc}` and the top-level
+`.config/{komorebi,PowerShell,nvim,starship,ghostty,yazi,ripgrep,whkdrc}`,
+`.config/herdr/config.windows.toml` and the top-level
 `.vimrc`, `.gvimrc`, `.wezterm.lua`, `.psmux.conf`, plus `.claude/statusline.sh`
 as a single file and each `.claude/skills/*` that has a `SKILL.md` -- and appends a one-line stub
 to the CurrentUserAllHosts profile of both PowerShell 7+ and Windows PowerShell
@@ -49,6 +50,15 @@ to the CurrentUserAllHosts profile of both PowerShell 7+ and Windows PowerShell
 `komorebi.json` resolves its bar and application configs through
 `KOMOREBI_CONFIG_HOME`, which must point at `~/.config/komorebi`; `-Doctor` checks
 that. Creating symlinks needs developer mode or an elevated shell.
+
+herdr on Windows uses its own `.config/herdr/config.windows.toml` instead of
+the Linux `config.toml`: custom key commands run through `cmd.exe /d /c` there
+(`%VAR%`, and `scripts/herdr/*.ps1` instead of the `.sh` scripts), and there is
+no `$SHELL` to fall back on, so `default_shell` is set to `pwsh`. herdr still
+defaults to `~\.config\herdr\config.toml` on Windows, so the Windows file is
+selected with the user environment variable `HERDR_CONFIG_PATH`, which must
+point at `~\.config\herdr\config.windows.toml`; `-Doctor` checks that. Keep the
+two files in step apart from those differences.
 
 `~/.profile` holds PATH and anything non-interactive shells need; `~/.bashrc` and
 `~/.zshrc` are only loaders. zsh never reads `~/.profile` by itself, so

@@ -15,10 +15,12 @@
     profile.ps1 が ~\.config\PowerShell\*.ps1 を dot-source するため、
     ファイル単位で並べるより実態に合う。
 
-    herdr だけは例外でファイル単位。config.toml の置き場所が Windows では
-    %APPDATA%\herdr で、同じディレクトリに herdr 自身がログと session.json を
-    書くため、ディレクトリごとリンクすると実行時の生成物がリポジトリに入る
-    (install.sh 側の CONFIG_PER_ENTRY と同じ理由)。
+    herdr だけは例外でファイル単位。~\.config\herdr には herdr 自身がソケット・
+    ログ・session.json を書くため、ディレクトリごとリンクすると実行時の生成物が
+    リポジトリに入る (install.sh 側の CONFIG_PER_ENTRY と同じ理由)。
+    リンクするのは Windows 用の config.windows.toml で、herdr にそれを読ませる
+    のは環境変数 HERDR_CONFIG_PATH の役目 (KOMOREBI_CONFIG_HOME と同じく
+    このスクリプトは設定せず、未設定なら案内を出し -Doctor で検査する)。
 
     .claude\statusline.sh もファイル単位、.claude\skills\* はスキル単位。
     ~\.claude には Claude Code 自身の state があり、~\.claude\skills にも
@@ -63,20 +65,14 @@ $KomorebiHome = if ($Env:KOMOREBI_CONFIG_HOME -and -not $PSBoundParameters.Conta
     Join-Path $TargetRoot '.config\komorebi'
 }
 
-# herdr の config.toml の置き場所。Windows の既定は %APPDATA%\herdr\config.toml で、
-# ~\.config 配下ではない。HERDR_CONFIG_PATH があればそれが優先されるので、
-# 設定済みならそちらへリンクしないと herdr が読まない。
-# -TargetRoot を明示したときは、KOMOREBI_CONFIG_HOME と同じ理由で環境変数を見ず、
-# 実環境の %APPDATA% にも触らない。
-$HerdrConfig = if ($PSBoundParameters.ContainsKey('TargetRoot')) {
-    Join-Path $TargetRoot 'AppData\Roaming\herdr\config.toml'
-} elseif ($Env:HERDR_CONFIG_PATH) {
-    $Env:HERDR_CONFIG_PATH
-} elseif ($Env:APPDATA) {
-    Join-Path $Env:APPDATA 'herdr\config.toml'
-} else {
-    Join-Path $TargetRoot 'AppData\Roaming\herdr\config.toml'
-}
+# herdr の Windows 用設定。herdr (0.9 系) は Windows でも既定で
+# ~\.config\herdr\config.toml を読む (%APPDATA% ではない。`herdr --help` の
+# Config: 行で確認できる)。そこへ Linux 用の config.toml を置くと、cmd.exe では
+# 動かない [[keys.command]] や $SHELL 前提の既定シェルまで持ち込むので、
+# Windows 用は別名で置いて HERDR_CONFIG_PATH で明示的に選ばせる。
+# config.toml という名前を避けているのは、HERDR_CONFIG_PATH が未設定のときに
+# Linux 用でも Windows 用でもない「既定値」で動いていると気付けるようにするため。
+$HerdrConfig = Join-Path $TargetRoot '.config\herdr\config.windows.toml'
 
 # source (リポジトリ内) -> target (配置先) の対応表。必要に応じて編集する。
 $Links = [ordered]@{
@@ -92,9 +88,9 @@ $Links = [ordered]@{
     '.config\ripgrep'    = Join-Path $TargetRoot '.config\ripgrep'
     '.config\whkdrc'     = Join-Path $TargetRoot '.config\whkdrc'
 
-    # ~\.config 配下ではなく %APPDATA%\herdr へ。ディレクトリではなく
-    # config.toml だけをリンクする (上の $HerdrConfig を参照)。
-    '.config\herdr\config.toml' = $HerdrConfig
+    # ディレクトリではなく Windows 用の設定ファイルだけをリンクする
+    # (上の $HerdrConfig を参照)。
+    '.config\herdr\config.windows.toml' = $HerdrConfig
 
     # ~\.claude 配下。Claude Code 自身の state (settings.json の認証情報など) が
     # 同じディレクトリにあるので、ディレクトリではなくファイル単位でリンクする
@@ -316,6 +312,20 @@ function Invoke-Doctor {
     }
 
     Write-Host ''
+    Write-Host '== herdr =='
+    # 未設定だと herdr は ~\.config\herdr\config.toml (= 通常は存在しない) を探し、
+    # 黙って既定値で動く。設定が効いていないことに気付きにくいので問題として数える。
+    # 別の場所を指しているのは意図的な切り替えかもしれないので WARN に留める。
+    if (-not $Env:HERDR_CONFIG_PATH) {
+        Write-Warning '  MISSING  HERDR_CONFIG_PATH が未設定 (config.windows.toml が読まれない)'
+        $script:Failures++
+    } elseif ((Get-NormalizedPath $Env:HERDR_CONFIG_PATH) -ieq (Get-NormalizedPath $HerdrConfig)) {
+        Write-Host "  ok       HERDR_CONFIG_PATH = $Env:HERDR_CONFIG_PATH"
+    } else {
+        Write-Warning "  WARN     HERDR_CONFIG_PATH がリンク先と違う: $Env:HERDR_CONFIG_PATH"
+    }
+
+    Write-Host ''
     Write-Host '== symlink 権限 =='
     if (Test-SymlinkAllowed) {
         Write-Host '  ok       symlink を作成できる'
@@ -327,7 +337,7 @@ function Invoke-Doctor {
     Write-Host ''
     Write-Host '== tools =='
     $required = @('git', 'pwsh')
-    $optional = @('nvim', 'tree-sitter', 'komorebic', 'whkd', 'starship', 'yazi', 'fzf', 'zoxide', 'eza', 'bat', 'rg', 'fd', 'lazygit', 'delta', 'jq')
+    $optional = @('nvim', 'tree-sitter', 'komorebic', 'whkd', 'herdr', 'starship', 'yazi', 'fzf', 'zoxide', 'eza', 'bat', 'rg', 'fd', 'lazygit', 'delta', 'jq')
     foreach ($tool in $required) {
         $cmd = Get-Command $tool -ErrorAction SilentlyContinue
         if ($cmd) { Write-Host ('  ok       {0,-10} {1}' -f $tool, $cmd.Source) }
@@ -368,6 +378,12 @@ if (-not $Env:KOMOREBI_CONFIG_HOME) {
     Write-Host 'KOMOREBI_CONFIG_HOME が未設定。komorebi.json は $KOMOREBI_CONFIG_HOME 配下を'
     Write-Host '参照するので、ユーザー環境変数に設定すること:'
     Write-Host "  [Environment]::SetEnvironmentVariable('KOMOREBI_CONFIG_HOME', '$KomorebiHome', 'User')"
+    Write-Host ''
+}
+if (-not $Env:HERDR_CONFIG_PATH) {
+    Write-Host 'HERDR_CONFIG_PATH が未設定。herdr に Windows 用の設定を読ませるには'
+    Write-Host 'ユーザー環境変数に設定すること (起動中の herdr server は再起動が要る):'
+    Write-Host "  [Environment]::SetEnvironmentVariable('HERDR_CONFIG_PATH', '$HerdrConfig', 'User')"
     Write-Host ''
 }
 # 5.1 側はディレクトリがある環境だけ (使っていない環境に空の階層を作らない)。

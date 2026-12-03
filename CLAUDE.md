@@ -51,10 +51,14 @@ pwsh -File install.ps1 -Doctor
   書いたものだけを扱う。Windows で使う設定は WSL 側と重ならないので、
   `.config\{komorebi,PowerShell,nvim,starship,ghostty,yazi,ripgrep,whkdrc}` と一部のトップレベル
   ファイルに限定してある。komorebi と PowerShell は配下を相対参照するので
-  **ディレクトリ単位**でリンクする。herdr だけは `.config\herdr\config.toml` を
-  `%APPDATA%\herdr\config.toml` (または `HERDR_CONFIG_PATH`) へ**ファイル単位**で
-  リンクする — Windows では設定の置き場所が `~\.config` ではなく、そこに herdr 自身が
-  ログと `session.json` を書くため。
+  **ディレクトリ単位**でリンクする。herdr だけは Windows 専用の
+  `.config\herdr\config.windows.toml` を `~\.config\herdr\` へ**ファイル単位**で
+  リンクする (同じディレクトリに herdr 自身がソケット・ログ・`session.json` を書くため)。
+  herdr は Windows でも既定で `config.toml` を読むので、Windows 用を選ばせるのは
+  ユーザー環境変数 `HERDR_CONFIG_PATH` の役目 (インストーラは設定せず、`-Doctor` が
+  向き先を検査する)。Windows では `[[keys.command]]` が `cmd.exe /d /c` で走るため
+  `%VAR%` 記法と `scripts/herdr/*.ps1` を使う。`config.toml` を変えたら
+  `config.windows.toml` も揃えること。
 - 既存の実体や別リンクは `<name>.bak` へ退避 (PowerShell 側は `.bak` が既にあれば
   `<name>.bk-<日時>`)。`*.bak` と `*.bk-*` は gitignore 済みで、リンク対象からも除外される。
 - `install.ps1` はホーム直下など広すぎるパスを target に取ることを `$Forbidden` で

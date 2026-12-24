@@ -103,6 +103,53 @@ if (Get-Command "git" -ErrorAction SilentlyContinue) {
         git -c core.sshCommand="ssh -i ~/.ssh/github_key_zhu2qian1 -o IdentitiesOnly=yes" clone @Args
     }
     Set-Alias pclone Invoke-GitClonePrivate
+
+    # Pick a worktree with fzf and cd into it (shows branch name + path).
+    # Bash/zsh 版 `igwt` (.config/shell/20-aliases.sh) と挙動を揃えてある。
+    function Set-GitWorktreeLocation {
+        [CmdletBinding()]
+        param ()
+
+        if (-not (Get-Command 'fzf' -ErrorAction SilentlyContinue)) {
+            Write-Error 'command "fzf" is not found. Aborting.'
+            return
+        }
+
+        # リポジトリ外では空の fzf を開かず、git 自身のエラーだけを見せて終わる
+        git rev-parse --git-dir | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            return
+        }
+
+        # Windows PowerShell 5.1 は既定の us-ascii でパイプするため、日本語の
+        # ブランチ名やパスが `?` に化ける。関数ローカルの代入なので外には
+        # 残らない (詳しくは psmux.ps1)。
+        $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+
+        # --porcelain は 1 worktree 1 ブロックで、必ず worktree 行から始まる
+        $Worktrees = @()
+        foreach ($Line in @(git worktree list --porcelain)) {
+            if ($Line -cmatch '^worktree (.+)$') {
+                $Worktrees += [pscustomobject]@{ Path = $Matches[1]; Branch = '' }
+            } elseif ($Line -cmatch '^branch (?:refs/heads/)?(.+)$') {
+                $Worktrees[-1].Branch = $Matches[1]
+            } elseif ($Line -ceq 'detached') {
+                $Worktrees[-1].Branch = '(detached)'
+            }
+        }
+
+        $Selected = $Worktrees |
+            ForEach-Object { "{0,-24}`t{1}" -f $_.Branch, $_.Path } |
+            fzf --prompt='worktree> ' --height=40% --reverse --delimiter='\t' --nth=1
+        if (-not $Selected) {
+            Write-Verbose 'No worktree selected (escaped or none matched?). Aborting.'
+            return
+        }
+
+        # ブランチ名にタブは使えないので、最初のタブより後ろが丸ごとパスになる
+        Set-Location -LiteralPath ($Selected -split "`t", 2)[1]
+    }
+    Set-Alias igwt Set-GitWorktreeLocation
 }
 
 # lazygit

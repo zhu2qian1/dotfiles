@@ -1,5 +1,5 @@
 ﻿# nvim
-if (-not (Get-Command "nvim" -ErrorAction SilentlyContinue)) {
+if (-not (Test-Executable "nvim")) {
     return;
 }
 

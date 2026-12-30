@@ -1,5 +1,5 @@
 ﻿# komorebi
-if ((-not (Get-Command "komorebic" -ErrorAction SilentlyContinue)) -or (-not(Get-Command "whkd" -ErrorAction SilentlyContinue))) {
+if ((-not (Test-Executable "komorebic")) -or (-not(Test-Executable "whkd"))) {
     return;
 }
 

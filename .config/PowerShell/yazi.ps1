@@ -21,7 +21,7 @@ function Set-YaziFileOneSetting() {
     $Env:YAZI_FILE_ONE = $FileExe
 }
 
-if (Get-Command 'yazi' -ErrorAction SilentlyContinue) {
+if (Test-Executable 'yazi') {
     Set-YaziFileOneSetting
 
     function y {

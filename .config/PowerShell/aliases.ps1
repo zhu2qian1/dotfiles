@@ -81,7 +81,7 @@ function Set-EnvironmentVariable {
 # if (-not (Get-Module ZLocation)) { Install-Module -Name PSFzf -Scope CurrentUser }
 
 # eza
-if (Get-Command "eza" -ErrorAction SilentlyContinue) {
+if (Test-Executable "eza") {
     function ll   { eza --long       --icons=auto --header --classify=auto --time-style relative              $Args }
     function lli  { eza --long       --icons=auto --header --classify=auto --time-style relative --git-ignore $Args }
     function lla  { eza --long --all --icons=auto --header --classify=auto --time-style relative              $Args }
@@ -89,7 +89,7 @@ if (Get-Command "eza" -ErrorAction SilentlyContinue) {
 }
 
 # git
-if (Get-Command "git" -ErrorAction SilentlyContinue) {
+if (Test-Executable "git") {
     Set-Alias g git
 
     # clone 時はまだリポジトリが無く ~/.gitconfig の includeIf が効かないため、
@@ -153,7 +153,7 @@ if (Get-Command "git" -ErrorAction SilentlyContinue) {
 }
 
 # lazygit
-if (Get-Command "lazygit" -ErrorAction SilentlyContinue) {
+if (Test-Executable "lazygit") {
     Set-Alias lg lazygit
 }
 

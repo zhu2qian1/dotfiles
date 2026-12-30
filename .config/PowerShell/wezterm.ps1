@@ -1,5 +1,5 @@
 ﻿# vi:se bomb:
-if (-not (Get-Command 'wezterm.exe' -ErrorAction SilentlyContinue)) {
+if (-not (Test-Executable 'wezterm')) {
     return
 }
 

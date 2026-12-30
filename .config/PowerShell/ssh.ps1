@@ -1,5 +1,5 @@
 ﻿# ssh
-if (-not (Get-Command 'ssh' -ErrorAction SilentlyContinue)) {
+if (-not (Test-Executable 'ssh')) {
     return
 }
 

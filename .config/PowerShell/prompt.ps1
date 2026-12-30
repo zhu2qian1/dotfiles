@@ -7,4 +7,6 @@
     }
     return;
 }
-starship init powershell | Invoke-Expression
+# `starship init powershell` が返すのは、もう一度 starship を --print-full-init 付きで
+# 起動するだけの 1 行なので、直接呼んでプロセス起動を 1 回減らす。
+starship init powershell --print-full-init | Out-String | Invoke-Expression

@@ -1,5 +1,5 @@
 ﻿# psmux (tmux for Windows)
-if (-not (Get-Command 'psmux' -ErrorAction SilentlyContinue)) {
+if (-not (Test-Executable 'psmux')) {
     return
 }
 

@@ -1,5 +1,5 @@
 ﻿# fzf
-if (-not(Get-Command "fzf" -ErrorAction SilentlyContinue)) {
+if (-not(Test-Executable "fzf")) {
     return;
 }
 function Invoke-MyFzf { fzf -e $args }

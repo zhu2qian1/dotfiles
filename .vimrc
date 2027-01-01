@@ -90,6 +90,15 @@ augroup custom_extension_match
 	autocmd BufNewFile,BufRead *.sql_          setfiletype sql
 	autocmd BufNewFile,BufRead *.md.txt        setfiletype markdown
 	autocmd BufNewFile,BufRead *.vbs_          setfiletype vb
+	autocmd BufNewFile,BufRead *.pnach         setfiletype pnach
+augroup end
+
+" PCSX2 の pnach は Vim にも Neovim にも定義が無いので自作のものを共有する。
+" ~/.config/nvim を runtimepath に足すと Neovim 用の ftplugin や colors まで
+" 混ざるため、このファイルだけを source する。
+augroup pnach_syntax
+	autocmd!
+	autocmd Syntax pnach if filereadable(expand('~/.config/nvim/syntax/pnach.vim')) | source ~/.config/nvim/syntax/pnach.vim | endif
 augroup end
 
 augroup  markdown_custom_settings

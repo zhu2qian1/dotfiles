@@ -19,6 +19,11 @@ autocmd({ 'BufNewFile', 'BufRead' }, {
     pattern = '*.vbs_',
     command = 'set filetype=vb',
 })
+-- syntax/pnach.vim (.vimrc からも source される)
+autocmd({ 'BufNewFile', 'BufRead' }, {
+    pattern = '*.pnach',
+    command = 'set filetype=pnach',
+})
 
 autocmd('TermOpen', {
     pattern = '*',
